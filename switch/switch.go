@@ -10,6 +10,7 @@
 package netswitch
 
 import (
+	"fmt"
 	"log"
 	"sync"
 
@@ -25,6 +26,11 @@ type Switch struct {
 
 	quit chan struct{}
 	wg   sync.WaitGroup
+}
+
+type MacEntry struct {
+	MAC  string `json:"mac"`
+	Port string `json:"port"`
 }
 
 func New() *Switch {
@@ -54,7 +60,6 @@ func (s *Switch) AddPort(name string) error {
 	return nil
 }
 
-// Start begins reading frames from all ports. Non-blocking.
 func (s *Switch) Start() {
 	for _, p := range s.ports {
 		s.wg.Add(1)
@@ -62,7 +67,6 @@ func (s *Switch) Start() {
 	}
 }
 
-// Stop signals all port goroutines to exit and waits for them.
 func (s *Switch) Stop() {
 	close(s.quit)
 	for _, p := range s.ports {
@@ -129,6 +133,20 @@ func (s *Switch) forward(ingress *port, frame []byte) {
 			log.Printf("flood %s → %s failed: %v", ingress.name, p.name, err)
 		}
 	}
+}
+
+// returns a snapshot of the current MAC address table.
+func (s *Switch) MacTable() []MacEntry {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	entries := make([]MacEntry, 0, len(s.macTable))
+	for mac, p := range s.macTable {
+		entries = append(entries, MacEntry{
+			MAC:  fmt.Sprintf("%02x:%02x:%02x:%02x:%02x:%02x", mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]),
+			Port: p.name,
+		})
+	}
+	return entries
 }
 
 func macAddr(b []byte) [6]byte {

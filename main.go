@@ -1,39 +1,29 @@
 package main
 
 import (
-	"flag"
-	"log"
+	"fmt"
+	"go-switch/cmd"
 	"os"
-	"os/signal"
-	"strings"
-	"syscall"
-
-	netswitch "go-switch/switch"
 )
 
 func main() {
-	portsFlag := flag.String("ports", "tap0,tap1", "comma-separated TAP interface names to use as switch ports")
-	flag.Parse()
-
-	sw := netswitch.New()
-
-	for _, name := range strings.Split(*portsFlag, ",") {
-		name = strings.TrimSpace(name)
-		if name == "" {
-			continue
-		}
-		if err := sw.AddPort(name); err != nil {
-			log.Fatalf("failed to add port %s: %v", name, err)
+	if len(os.Args) > 1 {
+		switch os.Args[1] {
+		case "inspect":
+			cmd.Inspect(os.Args[2:])
+			return
+		case "run":
+			cmd.Run(os.Args[2:])
+			return
 		}
 	}
 
-	sw.Start()
-	log.Println("switch running — press Ctrl-C to stop")
+	// default to run when no subcommand is given
+	if len(os.Args) == 1 {
+		cmd.Run(os.Args[1:])
+		return
+	}
 
-	sig := make(chan os.Signal, 1)
-	signal.Notify(sig, syscall.SIGINT, syscall.SIGTERM)
-	<-sig
-
-	log.Println("shutting down")
-	sw.Stop()
+	fmt.Fprintf(os.Stderr, "unknown subcommand %q\n\nusage:\n  go-switch [run] [-ports tap0,tap1] [-sock /tmp/go-switch.sock]\n  go-switch inspect   [-sock /tmp/go-switch.sock]\n")
+	os.Exit(1)
 }
