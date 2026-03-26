@@ -33,7 +33,11 @@ func Inspect(args []string) {
 	}
 	defer resp.Body.Close()
 
-	body, _ := io.ReadAll(resp.Body)
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "failed to read response: %v\n", err)
+		os.Exit(1)
+	}
 
 	var entries []netswitch.MacEntry
 	if err := json.Unmarshal(body, &entries); err != nil {

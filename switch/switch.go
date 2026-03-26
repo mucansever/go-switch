@@ -17,7 +17,7 @@ import (
 	"github.com/songgao/water"
 )
 
-const maxFrameSize = 1500
+const maxFrameSize = 9216
 
 type Switch struct {
 	mu       sync.RWMutex
